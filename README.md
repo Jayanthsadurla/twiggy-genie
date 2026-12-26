@@ -1,65 +1,103 @@
 # Twiggy Genie
 
 Order food from any AI assistant over MCP, or from Twiggy's own chat.
+
 A FastAPI app serves the commerce API, the MCP server (`/mcp`) and the agent. A Streamlit app is the Genie web page.
 
-Live link: _add after deploying_
+Live links:
+
+- Frontend: https://twiggy-genie-frontend-ua5q.onrender.com
+- Backend: https://twiggy-genie-bd35.onrender.com
+- API Documentation: https://twiggy-genie-bd35.onrender.com/docs
+- Health Check: https://twiggy-genie-bd35.onrender.com/health
+- MCP Endpoint: https://twiggy-genie-bd35.onrender.com/mcp
+- GitHub: https://github.com/Jayanthsadurla/twiggy-genie
 
 ## Run it
+
 ```bash
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env        # fill in LLM_API_KEY and LLM_MODEL
 uvicorn app.main:app --port 8000
+
 # in a second terminal
 streamlit run frontend/streamlit_app.py
 ```
+
 Open http://localhost:8501. The database is created and seeded on first start.
+
 If you use another port, also set `PORT`, because Genie calls its own MCP server.
 
 ## Deploy
-1. **Backend (Render):** build `pip install -r requirements.txt`, start
-   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set the variables from `.env.example`.
-   Run one instance with one worker (chat history is kept in memory).
-2. **Frontend (Streamlit Community Cloud):** main file `frontend/streamlit_app.py`,
-   and add the secret `BACKEND_URL = "https://<your-render-app>.onrender.com"`.
 
-The Streamlit address is the live link. MCP clients use the Render address.
+1. **Backend (Render):** build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set the variables from `.env.example`. Run one instance with one worker (chat history is kept in memory).
+
+   Backend: https://twiggy-genie-bd35.onrender.com
+
+2. **Frontend (Render):** main file `frontend/streamlit_app.py`. Set the environment variable `BACKEND_URL` to `https://twiggy-genie-bd35.onrender.com`.
+
+   Start command:
+   `streamlit run frontend/streamlit_app.py --server.address 0.0.0.0 --server.port $PORT`
+
+   Frontend: https://twiggy-genie-frontend-ua5q.onrender.com
+
+The frontend address is the live application link. MCP clients use the Render backend address.
 
 ## Test logins
+
 Password for all: `TwiggyDemo123`
+
 - `veg@demo.twiggy`: veg, peanut allergy, Bengaluru
 - `jain@demo.twiggy`: Jain, gluten allergy, Mumbai
 - `nonveg@demo.twiggy`: non-veg, Hyderabad
 
 ## Get an MCP token
+
 ```bash
-curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/json" \
+curl -X POST https://twiggy-genie-bd35.onrender.com/api/eval/token -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
-MCP URL: `<server>/mcp`, header `Authorization: Bearer <token>`.
+
+MCP URL: `https://twiggy-genie-bd35.onrender.com/mcp`, header `Authorization: Bearer <token>`.
+
 Try it with `npx @modelcontextprotocol/inspector` (transport: Streamable HTTP).
+
 Cursor `mcp.json`:
+
 ```json
-{"mcpServers": {"twiggy": {"url": "<server>/mcp", "headers": {"Authorization": "Bearer <token>"}}}}
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-bd35.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}
 ```
 
 ## Rules and choices
+
 - ETA = dish prep minutes + 3 minutes per km (about 20 km/h), from the city centre unless `lat`/`lng` are set on the profile.
 - Orders only in the user's city, during opening hours in IST.
 - Budget in the profile gives a warning. A limit said in chat ("under 300") blocks the order.
 - Above ₹2,000: Genie asks twice; `place_order` needs `acknowledge_high_value=true`.
 
 ## Tests and evals
+
 ```bash
 pytest -q
 python evals/run.py --url http://127.0.0.1:8000 --limit 40
 ```
 
 ### Eval results
+
 _Not run with a real model yet. Paste the summary from `evals/results.json` here, plus one failure and what you changed._
 
 ## Feature status
+
 | Item | Status |
 | --- | --- |
 | M1 auth and profile | Done |
@@ -77,10 +115,12 @@ _Not run with a real model yet. Paste the summary from `evals/results.json` here
 | Group orders, weather suggestions | Not done |
 
 ## Known limits
+
 - Chat history is lost when the server restarts.
 - No rate limit on login or on the open test-token endpoint.
 - Chat limits are read by simple English patterns; the profile is the reliable place for allergies.
 
 ## AI usage log
+
 - 25 Dec 2026, Claude: planning, first version of the code, tests and documents.
-- _Add what you reviewed, changed and fixed yourself._
+- Add what you reviewed, changed and fixed yourself.
