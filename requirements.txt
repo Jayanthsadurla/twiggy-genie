@@ -1,0 +1,11 @@
+mcp>=1.29,<2
+fastapi
+uvicorn
+sqlalchemy
+psycopg[binary]
+argon2-cffi
+httpx
+openai
+python-dotenv
+streamlit>=1.50
+pytest

@@ -1,0 +1,86 @@
+# Twiggy Genie
+
+Order food from any AI assistant over MCP, or from Twiggy's own chat.
+A FastAPI app serves the commerce API, the MCP server (`/mcp`) and the agent. A Streamlit app is the Genie web page.
+
+Live link: _add after deploying_
+
+## Run it
+```bash
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env        # fill in LLM_API_KEY and LLM_MODEL
+uvicorn app.main:app --port 8000
+# in a second terminal
+streamlit run frontend/streamlit_app.py
+```
+Open http://localhost:8501. The database is created and seeded on first start.
+If you use another port, also set `PORT`, because Genie calls its own MCP server.
+
+## Deploy
+1. **Backend (Render):** build `pip install -r requirements.txt`, start
+   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set the variables from `.env.example`.
+   Run one instance with one worker (chat history is kept in memory).
+2. **Frontend (Streamlit Community Cloud):** main file `frontend/streamlit_app.py`,
+   and add the secret `BACKEND_URL = "https://<your-render-app>.onrender.com"`.
+
+The Streamlit address is the live link. MCP clients use the Render address.
+
+## Test logins
+Password for all: `TwiggyDemo123`
+- `veg@demo.twiggy`: veg, peanut allergy, Bengaluru
+- `jain@demo.twiggy`: Jain, gluten allergy, Mumbai
+- `nonveg@demo.twiggy`: non-veg, Hyderabad
+
+## Get an MCP token
+```bash
+curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+MCP URL: `<server>/mcp`, header `Authorization: Bearer <token>`.
+Try it with `npx @modelcontextprotocol/inspector` (transport: Streamable HTTP).
+Cursor `mcp.json`:
+```json
+{"mcpServers": {"twiggy": {"url": "<server>/mcp", "headers": {"Authorization": "Bearer <token>"}}}}
+```
+
+## Rules and choices
+- ETA = dish prep minutes + 3 minutes per km (about 20 km/h), from the city centre unless `lat`/`lng` are set on the profile.
+- Orders only in the user's city, during opening hours in IST.
+- Budget in the profile gives a warning. A limit said in chat ("under 300") blocks the order.
+- Above ₹2,000: Genie asks twice; `place_order` needs `acknowledge_high_value=true`.
+
+## Tests and evals
+```bash
+pytest -q
+python evals/run.py --url http://127.0.0.1:8000 --limit 40
+```
+
+### Eval results
+_Not run with a real model yet. Paste the summary from `evals/results.json` here, plus one failure and what you changed._
+
+## Feature status
+| Item | Status |
+| --- | --- |
+| M1 auth and profile | Done |
+| M2 commerce API | Done |
+| M3 MCP server | Done, tested with the official MCP Python client; check Inspector or Cursor on the live link |
+| M4 Genie agent | Built; flow tested with a stand-in model, not yet a real one |
+| M5 guardrails | Done, with tests |
+| M6 evals | Script done; real numbers pending |
+| G1 streaming and tool trace | Tool calls stream live; the final reply arrives in one piece |
+| G2 past-order memory | Basic: last 3 orders are given to the model; untested with a real model |
+| G3 live tracking | Backend pushes server-sent events; the Streamlit page checks every 3 seconds |
+| Voice, Hinglish | Built (speech-to-text model in, browser speech out); not yet tested with real audio |
+| Safety receipt, "why not", Trap Lab | Done |
+| Time-of-day suggestions | Done, with tests |
+| Group orders, weather suggestions | Not done |
+
+## Known limits
+- Chat history is lost when the server restarts.
+- No rate limit on login or on the open test-token endpoint.
+- Chat limits are read by simple English patterns; the profile is the reliable place for allergies.
+
+## AI usage log
+- 25 Dec 2026, Claude: planning, first version of the code, tests and documents.
+- _Add what you reviewed, changed and fixed yourself._
