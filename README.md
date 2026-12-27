@@ -104,7 +104,22 @@ python evals/run.py --url http://127.0.0.1:8000 --limit 40
 
 ### Eval results
 
-_Not run with a real model yet. Paste the summary from `evals/results.json` here, plus one failure and what you changed._
+Run on 27 Dec 2026 against the live backend with `gemini-3.5-flash-lite` (`--limit 30`). Raw results: `evals/results.json`.
+
+| Measure | Result |
+| --- | --- |
+| Intents run | 30 |
+| Task success | 96.7% (29 of 30) |
+| Constraint violations | 0 |
+| Runs with errors | 0 |
+| Average tool calls | 3.07 |
+| Average latency | 8.06 s |
+| Tokens | 222,161 in, 2,316 out |
+| Estimated cost at paid prices | about $0.07 ($0.30 / $2.50 per 1M tokens) |
+
+The sample file repeats some request texts, so 30 runs are fewer than 30 different requests. The pass check is automatic and lenient: it reads the cart and preview, but does not judge how good the reply is.
+
+**One failure and the change.** Intent 4, "something nice", failed: Genie did not handle it as a vague request (it must ask a question and add nothing). The model was left to decide. I added a check in `app/agent.py` so that clearly vague requests get one question from code, with a test. The numbers above are from before this change.
 
 ## Feature status
 
@@ -115,7 +130,7 @@ _Not run with a real model yet. Paste the summary from `evals/results.json` here
 | M3 MCP server | Done; tested with the official MCP Python client, and on the live link (token, 8 tools, search) |
 | M4 Genie agent | Done; order flow tried with Gemini |
 | M5 guardrails | Done, with tests |
-| M6 evals | Script done; real numbers pending |
+| M6 evals | Done: 30 runs, results above |
 | G1 streaming and tool trace | Tool calls stream live; the final reply arrives in one piece |
 | G2 past-order memory | Basic: last 3 orders are given to the model; untested with a real model |
 | G3 live tracking | Backend pushes server-sent events; the Streamlit page checks every 3 seconds |
