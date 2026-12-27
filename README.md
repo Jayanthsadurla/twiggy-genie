@@ -144,6 +144,7 @@ The sample file repeats some request texts, so 30 runs are fewer than 30 differe
 - Chat history is lost when the server restarts.
 - No rate limit on login or on the open test-token endpoint.
 - Chat limits are read by simple English patterns; the profile is the reliable place for allergies.
+- The voice recorder sometimes shows an error on the live app; refreshing or typing the order works.
 
 ## AI usage log
 
