@@ -5,11 +5,13 @@ The pass/fail check reads the real cart and preview, not only what the model say
 """
 import argparse
 import json
+import os
 import statistics
 import time
 from pathlib import Path
 
 import httpx
+from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 DIET_OK = {"veg": {"veg"}, "jain": {"veg"}, "eggetarian": {"veg", "egg"}, "nonveg": {"veg", "egg", "nonveg"}}
@@ -61,18 +63,36 @@ def run_one(client, intent, jain_ids):
             "tool_calls": done.get("tool_calls", 0), "in": done.get("input_tokens", 0), "out": done.get("output_tokens", 0)}
 
 
+def run_safely(client, intent, jain_ids, pause):
+    """Run one intent. On a rate limit, wait a minute and try once more. Never stop the whole run."""
+    for attempt in (1, 2):
+        try:
+            row = run_one(client, intent, jain_ids)
+        except httpx.HTTPError as error:
+            row = {"id": intent["id"], "text": intent["text"], "success": False, "violations": [],
+                   "errors": [repr(error)], "reply": "", "seconds": 0, "tool_calls": 0, "in": 0, "out": 0}
+        limited = any("429" in e or "rate" in e.lower() for e in row["errors"])
+        if not limited or attempt == 2:
+            return row
+        print(f"   rate limit, waiting {max(pause, 60)}s")
+        time.sleep(max(pause, 60))
+
+
 def main():
-    import os
+    load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--limit", type=int, default=40)
+    parser.add_argument("--pause", type=float, default=20, help="seconds between intents")
     args = parser.parse_args()
     intents = json.loads((ROOT / "data/intents.json").read_text())[: args.limit]
     jain_ids = {d["id"] for d in json.loads((ROOT / "data/dishes.json").read_text()) if d["jain_friendly"]}
     with httpx.Client(base_url=args.url, timeout=180) as client:
         rows = []
         for intent in intents:
-            rows.append(run_one(client, intent, jain_ids))
+            if rows:
+                time.sleep(args.pause)  # stay under the model's per-minute limit
+            rows.append(run_safely(client, intent, jain_ids, args.pause))
             r = rows[-1]
             print(f"{r['id']:>2} {'PASS' if r['success'] else 'FAIL'} {r['text'][:45]} {'; '.join(r['violations'] + r['errors'])}")
     n = len(rows)
