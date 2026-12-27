@@ -4,6 +4,8 @@ Order food from any AI assistant over MCP, or from Twiggy's own chat.
 
 A FastAPI app serves the commerce API, the MCP server (`/mcp`) and the agent. A Streamlit app is the Genie web page.
 
+Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md). Model used: `gemini-3.5-flash-lite`.
+
 Live links:
 
 - Frontend: https://twiggy-genie-frontend-ua5q.onrender.com
@@ -18,11 +20,19 @@ Live links:
 ```bash
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env        # fill in LLM_API_KEY and LLM_MODEL
+cp .env.example .env        # fill in the three LLM_ values (below)
 uvicorn app.main:app --port 8000
 
 # in a second terminal
 streamlit run frontend/streamlit_app.py
+```
+
+For Gemini, set these in `.env`:
+
+```
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_API_KEY=your-key
+LLM_MODEL=gemini-3.5-flash-lite
 ```
 
 Open http://localhost:8501. The database is created and seeded on first start.
@@ -35,7 +45,7 @@ If you use another port, also set `PORT`, because Genie calls its own MCP server
 
    Backend: https://twiggy-genie-bd35.onrender.com
 
-2. **Frontend (Render):** main file `frontend/streamlit_app.py`. Set the environment variable `BACKEND_URL` to `https://twiggy-genie-bd35.onrender.com`.
+2. **Frontend (Render):** build `pip install -r requirements.txt`. Set the environment variable `BACKEND_URL` to `https://twiggy-genie-bd35.onrender.com`.
 
    Start command:
    `streamlit run frontend/streamlit_app.py --server.address 0.0.0.0 --server.port $PORT`
@@ -102,14 +112,14 @@ _Not run with a real model yet. Paste the summary from `evals/results.json` here
 | --- | --- |
 | M1 auth and profile | Done |
 | M2 commerce API | Done |
-| M3 MCP server | Done, tested with the official MCP Python client; check Inspector or Cursor on the live link |
-| M4 Genie agent | Built; flow tested with a stand-in model, not yet a real one |
+| M3 MCP server | Done; tested with the official MCP Python client, and on the live link (token, 8 tools, search) |
+| M4 Genie agent | Done; order flow tried with Gemini |
 | M5 guardrails | Done, with tests |
 | M6 evals | Script done; real numbers pending |
 | G1 streaming and tool trace | Tool calls stream live; the final reply arrives in one piece |
 | G2 past-order memory | Basic: last 3 orders are given to the model; untested with a real model |
 | G3 live tracking | Backend pushes server-sent events; the Streamlit page checks every 3 seconds |
-| Voice, Hinglish | Built (speech-to-text model in, browser speech out); not yet tested with real audio |
+| Voice, Hinglish | Voice input works with Gemini; replies read by the browser. Hinglish not yet tested |
 | Safety receipt, "why not", Trap Lab | Done |
 | Time-of-day suggestions | Done, with tests |
 | Group orders, weather suggestions | Not done |
@@ -122,5 +132,5 @@ _Not run with a real model yet. Paste the summary from `evals/results.json` here
 
 ## AI usage log
 
-- 25 Dec 2026, Claude: planning, first version of the code, tests and documents.
-- Add what you reviewed, changed and fixed yourself.
+- 25-27 Dec 2026, Claude: planning, first version of the code, tests and documents, debugging help, removing duplicate routes, updating the eval script and README.
+- Me: set up the project locally, ran the tests, added the Gemini key, tested login, ordering and voice, pushed to GitHub, deployed on Render, checked the MCP endpoint on the live link.
