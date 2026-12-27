@@ -71,6 +71,11 @@ def preview_text(p):
     return "\n".join(lines)
 
 
+# A request with no dish, cuisine or limit in it, such as "something nice".
+VAGUE = re.compile(r"^\s*(please\s+)?((order|get|give|bring)\s+(me\s+)?)?(something|anything|surprise me)"
+                   r"(\s+(nice|good|tasty|yummy|to eat|please))*\s*[.!]?\s*$", re.I)
+
+
 async def chat(user_id, token, message):
     """Handle one user message. Yields events: tool, preview, order, text, done."""
     started = time.time()
@@ -121,6 +126,8 @@ async def chat(user_id, token, message):
                         events = done(f"I could not place the order. {data}")
             elif re.match(r"^\s*make (it|that)\b", message, re.I) and not commerce.view_cart(user_id)["items"]:
                 events = done("Your cart is empty. Which dish would you like?")
+            elif VAGUE.match(message) and not commerce.view_cart(user_id)["items"]:
+                events = done("Happy to help. What are you in the mood for: a cuisine, a dish, or a budget?")
             else:
                 listed = await mcp.list_tools()
                 tools = [{"type": "function", "function": {
