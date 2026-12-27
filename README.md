@@ -119,7 +119,7 @@ Run on 27 Dec 2026 against the live backend with `gemini-3.5-flash-lite` (`--lim
 
 The sample file repeats some request texts, so 30 runs are fewer than 30 different requests. The pass check is automatic and lenient: it reads the cart and preview, but does not judge how good the reply is.
 
-**One failure and the change.** Intent 4, "something nice", failed: Genie did not handle it as a vague request (it must ask a question and add nothing). The model was left to decide. I added a check in `app/agent.py` so that clearly vague requests get one question from code, with a test. The numbers above are from before this change.
+**One failure and the change.** Intent 4, "something nice", failed: instead of asking a question, Genie picked a dish (Paneer Butter Masala) and showed a preview. Nothing was ordered. The model was left to decide. I added a check in `app/agent.py` so that clearly vague requests get one question from code, with a test. The numbers above are from before this change.
 
 ## Feature status
 
