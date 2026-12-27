@@ -131,3 +131,9 @@ def test_suggestions_are_safe_and_affordable(hour):
                 d = db.get(Dish, idea["dish_id"])
             assert d.jain_friendly and d.veg_type == "veg" and d.price <= 500
             assert not {"dairy", "peanut"} & set(d.allergens)
+
+
+def test_only_vague_requests_get_a_question_from_code():
+    from app.agent import VAGUE
+    assert VAGUE.match("something nice") and VAGUE.match("order me something tasty please")
+    assert not VAGUE.match("order something spicy under 300") and not VAGUE.match("something with paneer")
